@@ -20,7 +20,6 @@
     <a href="#" class="active">Chart</a>
     <span title="kommt in Phase 3">Scanner</span>
     <span title="kommt in Phase 6">Journal</span>
-    <span title="kommt in Phase 2">Markt</span>
   </nav>
 </header>
 
@@ -47,7 +46,15 @@
         <button type="button" data-tf="1D">1D</button>
         <button type="button" data-tf="1W">1W</button>
       </div>
+      <div class="inds" id="inds" aria-label="Indikatoren ein- und ausschalten">
+        <button type="button" data-ind="ema"><i style="background:#E3B341"></i><i style="background:#BC8CFF"></i>EMA 20/50</button>
+        <button type="button" data-ind="bb"><i style="background:#58A6FF"></i>Bollinger</button>
+        <button type="button" data-ind="rsi">RSI 14</button>
+        <button type="button" data-ind="macd">MACD</button>
+      </div>
       <div id="chart" class="chart"></div>
+      <div id="rsiWrap" class="sub" hidden><span class="sub-lbl">RSI 14</span><div id="rsiChart" class="subchart"></div></div>
+      <div id="macdWrap" class="sub" hidden><span class="sub-lbl">MACD 12/26/9</span><div id="macdChart" class="subchart"></div></div>
       <div id="status" class="status">Lade Daten von Bitget …</div>
     </section>
 
@@ -58,11 +65,38 @@
       <div class="panel stat"><div class="lbl">24h Hoch / Tief</div><div id="hl" class="val small">–</div></div>
     </section>
   </main>
+
+  <aside class="side">
+    <section class="panel box">
+      <div class="box-head"><h2>Signal-Ampel</h2><span id="ampelScore" class="badge">–</span></div>
+      <ul id="ampel" class="ampel"></ul>
+      <p class="hint">Einfache Regeln auf der gewählten Zeiteinheit, keine Anlageberatung. Tippe auf ein Signal für die Begründung.</p>
+    </section>
+
+    <section class="panel box">
+      <h2>Marktübersicht</h2>
+      <div class="fng">
+        <div id="fngVal" class="fng-val">–</div>
+        <div>
+          <div id="fngLbl" class="fng-lbl">Fear &amp; Greed</div>
+          <div class="meter" aria-hidden="true"><span id="fngBar"></span></div>
+        </div>
+      </div>
+      <dl class="kv">
+        <dt>Gesamte Market Cap</dt><dd id="mcap">–</dd>
+        <dt>Änderung 24h</dt><dd id="mcapChg">–</dd>
+        <dt>BTC-Dominanz</dt><dd id="btcDom">–</dd>
+        <dt>ETH-Dominanz</dt><dd id="ethDom">–</dd>
+      </dl>
+      <p class="hint" id="marketSrc">Quellen: alternative.me, CoinGecko</p>
+    </section>
+  </aside>
 </div>
 
-<footer class="foot">Daten: öffentliche Bitget-API · Chart: TradingView Lightweight Charts · Phase 1</footer>
+<footer class="foot">Daten: Bitget, CoinGecko, alternative.me · Chart: TradingView Lightweight Charts · Phase 2</footer>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="indicators.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
