@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading Analyse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top panel">
+  <div class="brand">Trading Analyse</div>
+  <div class="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <input id="search" type="search" autocomplete="off" aria-label="Coin suchen" placeholder="Coin suchen, z. B. PEPE">
+    <ul id="results" class="results" hidden></ul>
+  </div>
+  <nav class="nav">
+    <a href="#" class="active">Chart</a>
+    <span title="kommt in Phase 3">Scanner</span>
+    <span title="kommt in Phase 6">Journal</span>
+    <span title="kommt in Phase 2">Markt</span>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="panel watch">
+    <div class="watch-head">
+      <h2>Watchlist</h2>
+      <button id="addWatch" type="button" aria-label="Aktuellen Coin zur Watchlist hinzufügen">+</button>
+    </div>
+    <ul id="watchlist"></ul>
+    <p class="hint">Mit + fügst du den gerade angezeigten Coin hinzu, mit × entfernst du ihn.</p>
+  </aside>
+
+  <main class="main">
+    <section class="panel chart-box">
+      <div class="chart-head">
+        <div><span id="symbol" class="sym">BTC/USDT</span> <span class="muted">Bitget · USDT-Futures</span></div>
+        <div class="price"><span id="price">–</span> <span id="change" class="chg">–</span></div>
+      </div>
+      <div class="tfs" id="tfs">
+        <button type="button" data-tf="15m">15m</button>
+        <button type="button" data-tf="1H">1h</button>
+        <button type="button" data-tf="4H" class="on">4h</button>
+        <button type="button" data-tf="1D">1D</button>
+        <button type="button" data-tf="1W">1W</button>
+      </div>
+      <div id="chart" class="chart"></div>
+      <div id="status" class="status">Lade Daten von Bitget …</div>
+    </section>
+
+    <section class="stats">
+      <div class="panel stat"><div class="lbl">Funding-Rate</div><div id="funding" class="val">–</div></div>
+      <div class="panel stat"><div class="lbl">Open Interest</div><div id="oi" class="val">–</div></div>
+      <div class="panel stat"><div class="lbl">24h Volumen</div><div id="vol" class="val">–</div></div>
+      <div class="panel stat"><div class="lbl">24h Hoch / Tief</div><div id="hl" class="val small">–</div></div>
+    </section>
+  </main>
+</div>
+
+<footer class="foot">Daten: öffentliche Bitget-API · Chart: TradingView Lightweight Charts · Phase 1</footer>
+
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
