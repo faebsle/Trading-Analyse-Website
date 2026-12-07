@@ -312,6 +312,8 @@
     return out;
   }
 
+  const openSignals = new Set(); // Namen der gerade aufgeklappten Signale
+
   function renderAmpel() {
     const list = signals();
     const ul = $('ampel');
@@ -319,6 +321,11 @@
     list.forEach((x) => {
       const li = document.createElement('li');
       const det = document.createElement('details');
+      // Aufgeklappte Signale merken, damit sie beim Aktualisieren offen bleiben
+      det.open = openSignals.has(x.name);
+      det.addEventListener('toggle', () => {
+        if (det.open) openSignals.add(x.name); else openSignals.delete(x.name);
+      });
       const sum = document.createElement('summary');
       const name = document.createElement('span');
       name.textContent = x.name;
