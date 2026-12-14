@@ -312,38 +312,42 @@
     return out;
   }
 
-  const openSignals = new Set(); // Namen der gerade aufgeklappten Signale
+  // Die Ampel-Zeilen werden nur einmal gebaut und danach nur noch aktualisiert.
+  // So bleibt ein aufgeklapptes Signal offen, egal wie oft sich die Werte ändern.
+  const ampelRows = new Map(); // Signal-Name -> { li, sig, label, why }
+
+  function ampelRow(name) {
+    let row = ampelRows.get(name);
+    if (row) return row;
+    const li = document.createElement('li');
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    const n = document.createElement('span');
+    n.textContent = name;
+    const sig = document.createElement('span');
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    const label = document.createElement('span');
+    sig.append(dot, label);
+    sum.append(n, sig);
+    const why = document.createElement('p');
+    why.className = 'why';
+    det.append(sum, why);
+    li.append(det);
+    row = { li, sig, label, why };
+    ampelRows.set(name, row);
+    return row;
+  }
 
   function renderAmpel() {
     const list = signals();
     const ul = $('ampel');
-    ul.textContent = '';
     list.forEach((x) => {
-      const li = document.createElement('li');
-      const det = document.createElement('details');
-      // Aufgeklappte Signale merken, damit sie beim Aktualisieren offen bleiben
-      det.open = openSignals.has(x.name);
-      det.addEventListener('toggle', () => {
-        if (det.open) openSignals.add(x.name); else openSignals.delete(x.name);
-      });
-      const sum = document.createElement('summary');
-      const name = document.createElement('span');
-      name.textContent = x.name;
-      const sig = document.createElement('span');
-      sig.className = 'sig s-' + x.s;
-      const dot = document.createElement('span');
-      dot.className = 'dot';
-      sig.append(dot, document.createTextNode(x.label));
-      sum.append(name, sig);
-      det.append(sum);
-      if (x.why) {
-        const p = document.createElement('p');
-        p.className = 'why';
-        p.textContent = x.why;
-        det.append(p);
-      }
-      li.append(det);
-      ul.append(li);
+      const row = ampelRow(x.name);
+      row.sig.className = 'sig s-' + x.s;
+      row.label.textContent = x.label;
+      row.why.textContent = x.why || 'Noch keine Begründung verfügbar.';
+      if (row.li.parentNode !== ul) ul.append(row.li);
     });
     const bull = list.filter((x) => x.s === 'bull').length;
     const bear = list.filter((x) => x.s === 'bear').length;
