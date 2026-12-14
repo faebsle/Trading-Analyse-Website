@@ -113,3 +113,26 @@ h2 { font-size: 15px; margin: 0; }
 .kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 4px 0 0; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; text-align: right; font-weight: 600; white-space: nowrap; }
+
+/* ---------- Phase 3 (Light): Scanner & Rückblick ---------- */
+.top0 { margin-top: 0; }
+.scanner { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.scan-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.presets button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+.presets button.on { border-color: var(--accent); color: var(--ink); background: #12263F; font-weight: 600; }
+.presets button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.minvol { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.minvol select { min-height: 40px; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 16px; }
+.scroll { overflow-x: auto; }
+.scan-table { width: 100%; border-collapse: collapse; }
+.scan-table th { text-align: left; color: var(--muted); font-weight: 500; font-size: 13px; padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.scan-table td { padding: 0 8px; border-bottom: 1px solid var(--line); white-space: nowrap; height: 48px; }
+.scan-table .r { text-align: right; }
+.scan-table tbody tr { cursor: pointer; }
+.scan-table tbody tr:hover, .scan-table tbody tr:focus { background: #1F2A37; outline: none; }
+.scan-table td:first-child { font-weight: 600; }
+@media (max-width: 600px) { .hide-s { display: none; } .scan-table td, .scan-table th { padding-inline: 6px; } }
+.nav a:focus-visible { outline: 2px solid var(--accent); }
+[hidden] { display: none !important; }
