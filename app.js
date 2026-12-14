@@ -539,13 +539,16 @@
 
   // ---------- Ansichten (Chart / Scanner) ----------
   function route() {
-    const scan = location.hash === '#scanner';
-    $('scannerView').hidden = !scan;
-    $('chartView').hidden = scan;
-    $('navChart').classList.toggle('active', !scan);
-    $('navScanner').classList.toggle('active', scan);
-    if (scan) renderScanner();
-    else { window.scrollTo(0, 0); }
+    const view = location.hash === '#scanner' ? 'scanner' : location.hash === '#onchain' ? 'onchain' : 'chart';
+    $('chartView').hidden = view !== 'chart';
+    $('scannerView').hidden = view !== 'scanner';
+    $('onchainView').hidden = view !== 'onchain';
+    $('navChart').classList.toggle('active', view === 'chart');
+    $('navScanner').classList.toggle('active', view === 'scanner');
+    $('navOnchain').classList.toggle('active', view === 'onchain');
+    if (view === 'scanner') renderScanner();
+    if (view === 'onchain' && typeof OnChain !== 'undefined') OnChain.show();
+    window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
 

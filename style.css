@@ -136,3 +136,22 @@ h2 { font-size: 15px; margin: 0; }
 @media (max-width: 600px) { .hide-s { display: none; } .scan-table td, .scan-table th { padding-inline: 6px; } }
 .nav a:focus-visible { outline: 2px solid var(--accent); }
 [hidden] { display: none !important; }
+
+/* ---------- Phase 4: On-Chain & DeFi ---------- */
+.oc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.oc-card { padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.oc-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.oc-val { font-size: 20px; font-weight: 700; white-space: nowrap; }
+.oc-chg { font-size: 13px; min-height: 18px; }
+.oc-chart { height: 170px; width: 100%; }
+.fees { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.fees div { background: var(--bg); border-radius: 8px; padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; }
+.fees b { font-size: 22px; }
+.prog { height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+.prog i { display: block; height: 100%; width: 0; background: var(--accent); }
+.chains { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.chains li { display: grid; grid-template-columns: 90px 1fr auto; align-items: center; gap: 10px; font-size: 13px; }
+.chains li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oc-bar { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.oc-bar i { display: block; height: 100%; background: #58A6FF; }
+.chains .r { text-align: right; white-space: nowrap; }
