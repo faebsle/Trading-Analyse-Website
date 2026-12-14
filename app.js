@@ -1,4 +1,4 @@
-// Trading Analyse – Phase 2: Chart, Indikatoren, Signal-Ampel, Marktübersicht
+// Trading Analyse – Phase 3 (Light): Chart, Indikatoren, Ampel, Markt, Scanner, Rückblick
 // Daten: öffentliche Bitget-API, CoinGecko und alternative.me (alle ohne Schlüssel).
 {
   // Basis-Adresse der Bitget-API (falls je eine Weiterleitung nötig wird, nur hier ändern)
@@ -177,6 +177,7 @@
       if (r) { rsiChart.timeScale().setVisibleLogicalRange(r); macdChart.timeScale().setVisibleLogicalRange(r); }
     }
     renderAmpel();
+    renderHistory();
   }
 
   function applyIndicatorVisibility() {
@@ -229,6 +230,7 @@
       renderTicker();
       renderWatch();
       renderAmpel();
+      renderScanner();
     } catch (e) { /* Fehler zeigt schon der Chart an */ }
   }
 
@@ -392,6 +394,161 @@
     }
   }
 
+
+  // ---------- Was passierte beim letzten Mal? ----------
+  const TF_MIN = { '15m': 15, '1H': 60, '4H': 240, '1D': 1440, '1W': 10080 };
+  function dur(min) {
+    if (min < 60) return min + ' Min.';
+    if (min < 1440) return num(min / 60, 0) + ' Std.';
+    if (min < 10080) return num(min / 1440, 0) + (min === 1440 ? ' Tag' : ' Tage');
+    return num(min / 10080, 0) + (min === 10080 ? ' Woche' : ' Wochen');
+  }
+  function renderHistory() {
+    const intro = $('histIntro');
+    const dl = $('histStats');
+    dl.textContent = '';
+    const n = state.bars.length;
+    if (!calc || n < 80) { intro.textContent = 'Zu wenig Kerzen für einen Rückblick.'; return; }
+    const rNow = calc.rsi[n - 1];
+    const eNow = calc.ema50[n - 1];
+    if (rNow === null || eNow === null) { intro.textContent = 'Zu wenig Daten.'; return; }
+    const above = state.bars[n - 1].close > eNow;
+    const horizons = [6, 24];
+    const maxH = Math.max(...horizons);
+    const hits = [];
+    for (let i = 50; i < n - maxH; i++) {
+      const r = calc.rsi[i], e = calc.ema50[i];
+      if (r === null || e === null) continue;
+      if (Math.abs(r - rNow) <= 5 && (state.bars[i].close > e) === above) {
+        hits.push(i);
+        i += 5; // überlappende Treffer überspringen
+      }
+    }
+    intro.textContent = 'Lage jetzt: RSI ' + num(rNow, 0) + ', Kurs ' + (above ? 'über' : 'unter') + ' EMA 50. ' +
+      (hits.length ? hits.length + ' ähnliche Momente gefunden.' : 'Keine ähnlichen Momente in den geladenen Kerzen.');
+    if (!hits.length) return;
+    const add = (dt, dd, cls) => {
+      const a = document.createElement('dt'); a.textContent = dt;
+      const b = document.createElement('dd'); b.textContent = dd; if (cls) b.className = cls;
+      dl.append(a, b);
+    };
+    horizons.forEach((h) => {
+      const ch = hits.map((i) => state.bars[i + h].close / state.bars[i].close - 1);
+      const avg = ch.reduce((a, b) => a + b, 0) / ch.length;
+      const pos = ch.filter((x) => x > 0).length / ch.length;
+      const label = 'Nach ' + h + ' Kerzen (' + dur(h * (TF_MIN[state.tf] || 60)) + ')';
+      add(label + ' Ø', pct(avg), avg >= 0 ? 'up' : 'down');
+      add('… davon gestiegen', num(pos * 100, 0) + ' %');
+      add('… beste / schlechteste', pct(Math.max(...ch), 1) + ' / ' + pct(Math.min(...ch), 1));
+    });
+  }
+
+  // ---------- Scanner ----------
+  const PRESETS = {
+    squeeze: {
+      info: 'Funding negativ (Shorts zahlen) und Kurs trotzdem im Plus: mögliche Short-Squeeze-Kandidaten.',
+      filter: (t) => Number(t.fundingRate) < 0 && Number(t.change24h) > 0,
+      sort: (a, b) => Number(a.fundingRate) - Number(b.fundingRate),
+    },
+    fundNeg: {
+      info: 'Funding unter −0,01 %: Shorts zahlen an Longs, die Masse ist auf fallende Kurse positioniert.',
+      filter: (t) => Number(t.fundingRate) < -0.0001,
+      sort: (a, b) => Number(a.fundingRate) - Number(b.fundingRate),
+    },
+    fundHot: {
+      info: 'Funding über +0,05 %: viele gehebelte Longs, Gefahr von Long-Liquidationen.',
+      filter: (t) => Number(t.fundingRate) > 0.0005,
+      sort: (a, b) => Number(b.fundingRate) - Number(a.fundingRate),
+    },
+    activity: {
+      info: 'Viel 24h-Umsatz im Verhältnis zum Open Interest: ungewöhnlich viel Bewegung im Coin.',
+      filter: () => true,
+      sort: (a, b) => turnover(b) - turnover(a),
+    },
+    gainers: {
+      info: 'Größte Gewinner der letzten 24 Stunden.',
+      filter: () => true,
+      sort: (a, b) => Number(b.change24h) - Number(a.change24h),
+    },
+    losers: {
+      info: 'Größte Verlierer der letzten 24 Stunden.',
+      filter: () => true,
+      sort: (a, b) => Number(a.change24h) - Number(b.change24h),
+    },
+    all: {
+      info: 'Alle Coins, sortiert nach 24h-Volumen.',
+      filter: () => true,
+      sort: (a, b) => Number(b.quoteVolume) - Number(a.quoteVolume),
+    },
+  };
+  function turnover(t) {
+    const oi = Number(t.holdingAmount) * Number(t.lastPr);
+    return oi > 0 ? Number(t.quoteVolume) / oi : 0;
+  }
+  let preset = loadJSON('preset', { p: 'squeeze' }).p;
+  if (!PRESETS[preset]) preset = 'squeeze';
+  try { const mv = localStorage.getItem('minVol'); if (mv) $('minVol').value = mv; } catch (e) { /* egal */ }
+
+  function renderScanner() {
+    if ($('scannerView').hidden) return;
+    const P = PRESETS[preset];
+    document.querySelectorAll('#presets button').forEach((b) => b.classList.toggle('on', b.dataset.p === preset));
+    $('presetInfo').textContent = P.info;
+    const minVol = Number($('minVol').value) || 0;
+    const rows = [...state.tickers.values()]
+      .filter((t) => Number(t.quoteVolume) >= minVol && P.filter(t))
+      .sort(P.sort);
+    $('scanCount').textContent = state.tickers.size ? rows.length + ' Treffer' : 'lädt …';
+    const body = $('scanBody');
+    body.textContent = '';
+    rows.slice(0, 100).forEach((t) => {
+      const tr = document.createElement('tr');
+      tr.tabIndex = 0;
+      const cells = [
+        [t.symbol.replace(/USDT$/, ''), ''],
+        [fmtPrice(t.lastPr), 'r'],
+        [pct(t.change24h, 1), 'r ' + (Number(t.change24h) >= 0 ? 'up' : 'down')],
+        [pct(t.fundingRate, 4), 'r ' + (Number(t.fundingRate) >= 0 ? 'up' : 'down')],
+        [fmtBig(t.quoteVolume) + ' $', 'r'],
+        [fmtBig(Number(t.holdingAmount) * Number(t.lastPr)) + ' $', 'r'],
+        [num(turnover(t), 1) + '×', 'r hide-s'],
+      ];
+      cells.forEach(([txt, cls]) => {
+        const td = document.createElement('td');
+        td.textContent = txt;
+        if (cls) td.className = cls;
+        tr.append(td);
+      });
+      const open = () => { selectSymbol(t.symbol); location.hash = 'chart'; };
+      tr.addEventListener('click', open);
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(); });
+      body.append(tr);
+    });
+  }
+  $('presets').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-p]');
+    if (!b) return;
+    preset = b.dataset.p;
+    saveJSON('preset', { p: preset });
+    renderScanner();
+  });
+  $('minVol').addEventListener('change', () => {
+    try { localStorage.setItem('minVol', $('minVol').value); } catch (e) { /* egal */ }
+    renderScanner();
+  });
+
+  // ---------- Ansichten (Chart / Scanner) ----------
+  function route() {
+    const scan = location.hash === '#scanner';
+    $('scannerView').hidden = !scan;
+    $('chartView').hidden = scan;
+    $('navChart').classList.toggle('active', !scan);
+    $('navScanner').classList.toggle('active', scan);
+    if (scan) renderScanner();
+    else { window.scrollTo(0, 0); }
+  }
+  window.addEventListener('hashchange', route);
+
   // ---------- Watchlist ----------
   function renderWatch() {
     const ul = $('watchlist');
@@ -526,6 +683,7 @@
     }
   } catch (e) { /* egal */ }
 
+  route();
   applyIndicatorVisibility();
   renderWatch();
   renderTicker();

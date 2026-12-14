@@ -6,7 +6,7 @@
 <title>Trading Analyse</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="top panel">
@@ -17,13 +17,13 @@
     <ul id="results" class="results" hidden></ul>
   </div>
   <nav class="nav">
-    <a href="#" class="active">Chart</a>
-    <span title="kommt in Phase 3">Scanner</span>
+    <a href="#chart" id="navChart" class="active">Chart</a>
+    <a href="#scanner" id="navScanner">Scanner</a>
     <span title="kommt in Phase 6">Journal</span>
   </nav>
 </header>
 
-<div class="layout">
+<div class="layout" id="chartView">
   <aside class="panel watch">
     <div class="watch-head">
       <h2>Watchlist</h2>
@@ -74,6 +74,13 @@
     </section>
 
     <section class="panel box">
+      <h2>Was passierte beim letzten Mal?</h2>
+      <p id="histIntro" class="hint top0">Lädt …</p>
+      <dl id="histStats" class="kv"></dl>
+      <p class="hint">Ähnliche Lage = RSI im Bereich ±5 und Kurs auf derselben Seite der EMA 50, auf der gewählten Zeiteinheit (letzte 500 Kerzen). Wenige Treffer sind wenig aussagekräftig.</p>
+    </section>
+
+    <section class="panel box">
       <h2>Marktübersicht</h2>
       <div class="fng">
         <div id="fngVal" class="fng-val">–</div>
@@ -93,10 +100,42 @@
   </aside>
 </div>
 
-<footer class="foot">Daten: Bitget, CoinGecko, alternative.me · Chart: TradingView Lightweight Charts · Phase 2</footer>
+<section id="scannerView" class="panel scanner" hidden>
+  <div class="scan-head">
+    <h2>Scanner · alle Bitget USDT-Futures</h2>
+    <span id="scanCount" class="muted"></span>
+  </div>
+  <div class="presets" id="presets">
+    <button type="button" data-p="squeeze">Squeeze-Kandidaten</button>
+    <button type="button" data-p="fundNeg">Funding stark negativ</button>
+    <button type="button" data-p="fundHot">Funding überhitzt</button>
+    <button type="button" data-p="activity">Hoher Umsatz vs. OI</button>
+    <button type="button" data-p="gainers">Top-Gewinner 24h</button>
+    <button type="button" data-p="losers">Top-Verlierer 24h</button>
+    <button type="button" data-p="all">Alle nach Volumen</button>
+  </div>
+  <p id="presetInfo" class="hint top0"></p>
+  <label class="minvol">Mindest-Volumen 24h
+    <select id="minVol">
+      <option value="0">alle</option>
+      <option value="1000000">1 Mio. $</option>
+      <option value="10000000" selected>10 Mio. $</option>
+      <option value="50000000">50 Mio. $</option>
+    </select>
+  </label>
+  <div class="scroll">
+    <table class="scan-table">
+      <thead><tr><th>Coin</th><th class="r">Kurs</th><th class="r">24h</th><th class="r">Funding</th><th class="r">Volumen 24h</th><th class="r">Open Interest</th><th class="r hide-s">Umsatz/OI</th></tr></thead>
+      <tbody id="scanBody"></tbody>
+    </table>
+  </div>
+  <p class="hint">Antippen öffnet den Chart. Aktualisiert sich alle 10 Sekunden, solange die Seite offen ist. Keine Anlageberatung.</p>
+</section>
+
+<footer class="foot">Daten: Bitget, CoinGecko, alternative.me · Chart: TradingView Lightweight Charts · Phase 3 (Light)</footer>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-<script src="indicators.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="indicators.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
