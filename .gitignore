@@ -1,0 +1,4 @@
+# Geheimnisse und Laufzeitdaten des Servers niemals ins (öffentliche) Repository
+server/.env
+server/data/
+node_modules/
