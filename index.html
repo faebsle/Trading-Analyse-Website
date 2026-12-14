@@ -6,7 +6,7 @@
 <title>Trading Analyse</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="top panel">
@@ -19,6 +19,7 @@
   <nav class="nav">
     <a href="#chart" id="navChart" class="active">Chart</a>
     <a href="#scanner" id="navScanner">Scanner</a>
+    <a href="#onchain" id="navOnchain">On-Chain</a>
     <span title="kommt in Phase 6">Journal</span>
   </nav>
 </header>
@@ -132,10 +133,71 @@
   <p class="hint">Antippen öffnet den Chart. Aktualisiert sich alle 10 Sekunden, solange die Seite offen ist. Keine Anlageberatung.</p>
 </section>
 
-<footer class="foot">Daten: Bitget, CoinGecko, alternative.me · Chart: TradingView Lightweight Charts · Phase 3 (Light)</footer>
+<section id="onchainView" class="onchain" hidden>
+  <div class="oc-grid">
+    <article class="panel oc-card">
+      <h2>Bitcoin-Gebühren</h2>
+      <div class="fees">
+        <div><span class="lbl">Schnell</span><b id="feeFast">–</b></div>
+        <div><span class="lbl">30 Min.</span><b id="feeHalf">–</b></div>
+        <div><span class="lbl">1 Std.</span><b id="feeHour">–</b></div>
+        <div><span class="lbl">Sparsam</span><b id="feeEco">–</b></div>
+      </div>
+      <p class="hint top0">in sat/vB · <span id="mempoolInfo">lädt …</span></p>
+      <p class="hint">Hohe Gebühren und ein voller Mempool zeigen viel Nachfrage nach Bitcoin-Transaktionen.</p>
+    </article>
+
+    <article class="panel oc-card">
+      <h2>Difficulty-Anpassung</h2>
+      <div class="oc-row"><span class="lbl">Erwartete Änderung</span><span id="diffChange" class="oc-val">–</span></div>
+      <div class="prog" aria-hidden="true"><i id="diffProg"></i></div>
+      <p class="hint top0"><span id="diffProgTxt"></span> · <span id="diffInfo">lädt …</span></p>
+      <p class="hint">Steigt die Schwierigkeit, kommen mehr Miner ins Netz. Das gilt als Zeichen von Vertrauen.</p>
+    </article>
+
+    <article class="panel oc-card">
+      <div class="oc-row"><h2>Hashrate</h2><span id="hashVal" class="oc-val">–</span></div>
+      <span id="hashChg" class="oc-chg"></span>
+      <div id="hashChart" class="oc-chart"></div>
+      <p class="hint">Rechenleistung des Bitcoin-Netzes, letzte 3 Monate. Quelle: mempool.space</p>
+    </article>
+
+    <article class="panel oc-card">
+      <div class="oc-row"><h2>Stablecoins gesamt</h2><span id="stableVal" class="oc-val">–</span></div>
+      <span id="stableChg" class="oc-chg"></span>
+      <div id="stableChart" class="oc-chart"></div>
+      <p class="hint">Mehr Stablecoins heißt mehr „Kaufkraft“, die im Kryptomarkt bereitliegt. Quelle: DefiLlama</p>
+    </article>
+
+    <article class="panel oc-card">
+      <div class="oc-row"><h2>DeFi TVL gesamt</h2><span id="tvlVal" class="oc-val">–</span></div>
+      <span id="tvlChg" class="oc-chg"></span>
+      <div id="tvlChart" class="oc-chart"></div>
+      <ul id="tvlChains" class="chains"></ul>
+      <p class="hint">Kapital, das in DeFi-Protokollen steckt, mit den größten Chains. Quelle: DefiLlama</p>
+    </article>
+
+    <article class="panel oc-card">
+      <div class="oc-row"><h2>BTC-Transaktionen pro Tag</h2><span id="txVal" class="oc-val">–</span></div>
+      <span id="txChg" class="oc-chg"></span>
+      <div id="txChart" class="oc-chart"></div>
+      <p class="hint">Bestätigte Transaktionen, letztes Jahr. Quelle: blockchain.com</p>
+    </article>
+
+    <article class="panel oc-card">
+      <div class="oc-row"><h2>Aktive BTC-Adressen pro Tag</h2><span id="addrVal" class="oc-val">–</span></div>
+      <span id="addrChg" class="oc-chg"></span>
+      <div id="addrChart" class="oc-chart"></div>
+      <p class="hint">Wie viele Adressen täglich genutzt werden: ein grobes Maß für die Nutzung. Quelle: blockchain.com</p>
+    </article>
+  </div>
+</section>
+
+<footer class="foot">Daten: Bitget, CoinGecko, alternative.me, mempool.space, blockchain.com, DefiLlama · Chart: TradingView Lightweight Charts · Phase 4</footer>
 
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-<script src="indicators.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="indicators.js?v=6"></script>
+<script src="onchain.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
