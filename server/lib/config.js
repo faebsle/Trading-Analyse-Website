@@ -29,6 +29,10 @@ module.exports = {
   cooldownMs: num('COOLDOWN_H', 4) * 3600_000,
   apiHost: env.API_HOST || '127.0.0.1',
   apiPort: num('API_PORT', 8787),
+  // Claude-Connector: Schlüssel wird von connector.sh erzeugt. Ohne Schlüssel bleibt der Connector aus.
+  mcpKey: env.MCP_KEY || '',
+  // Notlösung, falls Claude keinen Schlüssel als Header anbietet: Schlüssel in der Adresse (/mcp/<Schlüssel>)
+  mcpKeyInUrl: env.MCP_KEY_IN_URL === '1',
   // nur für Tests: andere Adressen für Bitget/Telegram
   bitgetBase: env.BITGET_BASE || 'https://api.bitget.com',
   telegramBase: env.TELEGRAM_BASE || 'https://api.telegram.org',

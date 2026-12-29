@@ -77,3 +77,6 @@ const Ind = {
     return { line, signal: sig, hist };
   },
 };
+
+// Damit auch der Server (Node.js) dieselben Formeln benutzen kann
+if (typeof module !== 'undefined') module.exports = Ind;
