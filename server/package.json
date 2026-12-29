@@ -1,0 +1,9 @@
+{
+  "name": "trading-analyse-server",
+  "version": "1.0.0",
+  "description": "Rund-um-die-Uhr-Scanner mit Telegram-Alarmen für die Trading-Analyse-Website",
+  "main": "index.js",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node index.js", "test": "node test/run.js" }
+}

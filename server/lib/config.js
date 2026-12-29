@@ -1,0 +1,35 @@
+// Liest die Einstellungen aus server/.env (ohne Zusatzpakete).
+const fs = require('fs');
+const path = require('path');
+
+function loadEnv(file) {
+  const out = {};
+  if (!fs.existsSync(file)) return out;
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+    if (m) out[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+  return out;
+}
+
+const root = path.join(__dirname, '..');
+const env = { ...loadEnv(path.join(root, '.env')), ...process.env };
+const num = (k, d) => (env[k] !== undefined && env[k] !== '' && isFinite(Number(env[k])) ? Number(env[k]) : d);
+
+module.exports = {
+  root,
+  dataDir: env.DATA_DIR || path.join(root, 'data'),
+  telegramToken: env.TELEGRAM_TOKEN || '',
+  telegramChatId: env.TELEGRAM_CHAT_ID || '',
+  scanIntervalSec: num('SCAN_INTERVAL_SEC', 60),
+  minVolume: num('MIN_VOLUME', 10_000_000),
+  priceMove1h: num('PRICE_MOVE_1H', 5) / 100,
+  oiSpike1h: num('OI_SPIKE_1H', 8) / 100,
+  fundingHot: num('FUNDING_HOT', 0.08) / 100,
+  cooldownMs: num('COOLDOWN_H', 4) * 3600_000,
+  apiHost: env.API_HOST || '127.0.0.1',
+  apiPort: num('API_PORT', 8787),
+  // nur für Tests: andere Adressen für Bitget/Telegram
+  bitgetBase: env.BITGET_BASE || 'https://api.bitget.com',
+  telegramBase: env.TELEGRAM_BASE || 'https://api.telegram.org',
+};

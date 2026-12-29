@@ -1,0 +1,23 @@
+[Unit]
+Description=Trading Analyse Server (Scanner + Telegram-Alarme)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=tradinganalyse
+WorkingDirectory=/opt/trading-analyse/server
+ExecStart=/usr/bin/env node index.js
+Restart=always
+RestartSec=10
+# Schutz: läuft als eigener Benutzer, darf nur in seinen Datenordner schreiben
+# und wird begrenzt, damit andere Programme auf dem Server nicht gestört werden.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/trading-analyse/server/data
+MemoryMax=256M
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target
