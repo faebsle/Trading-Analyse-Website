@@ -2,12 +2,15 @@
 const http = require('http');
 const config = require('./config');
 const scanner = require('./scanner');
+const mcp = require('./mcp');
 
 const ALLOWED_ORIGIN = 'https://faebsle.github.io';
 
 function start() {
   const server = http.createServer((req, res) => {
-    const url = new URL(req.url, 'http://x');
+    let url;
+    try { url = new URL(req.url, 'http://x'); } catch (e) { res.writeHead(400); return res.end(); }
+    if (url.pathname === '/mcp' || url.pathname.startsWith('/mcp/')) return mcp.handle(req, res, url);
     const send = (code, obj) => {
       res.writeHead(code, {
         'Content-Type': 'application/json; charset=utf-8',

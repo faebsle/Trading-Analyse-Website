@@ -24,6 +24,21 @@ Derselbe Befehl aktualisiert später auf die neueste Version.
 Nur Coins mit mindestens 10 Mio. $ Volumen. Derselbe Alarm kommt pro Coin höchstens alle 4 Stunden.
 Alle Schwellen lassen sich in `/opt/trading-analyse/server/.env` ändern (danach `systemctl restart trading-analyse`).
 
+## Claude-Connector (Phase 6)
+`install.sh` richtet ihn gleich mit ein und zeigt am Ende Adresse und Schlüssel. In Claude: **Einstellungen → Connectors → Custom Connector hinzufügen**, Adresse eintragen, als Anmeldung **API key** wählen (Senden als `Authorization: Bearer`) und den Schlüssel einfügen.
+
+| Werkzeug | Liefert |
+| --- | --- |
+| `coin_analyse` | Kurs, Funding, Open Interest, Indikatoren, Rückblick |
+| `kerzen` | rohe Kerzen, 15m bis 1W |
+| `scanner_liste` | alle Coins nach Filter |
+| `scanner_treffer` | aktuelle Auffälligkeiten |
+| `marktueberblick` | Fear & Greed, Market Cap, Dominanz |
+| `onchain_daten` | Bitcoin-Netz, Stablecoins, DeFi |
+
+- Adresse und Schlüssel nochmal anzeigen: `bash /opt/trading-analyse/server/connector.sh --zeigen`
+- Neuen Schlüssel erzeugen: `bash /opt/trading-analyse/server/connector.sh --neu`
+
 ## Bot-Befehle
 `/status` · `/scan` · `/coin BTC` · `/alarm BTC 100000` · `/alarme` · `/loeschen 3` · `/pause` · `/weiter`
 
@@ -36,4 +51,5 @@ Alle Schwellen lassen sich in `/opt/trading-analyse/server/.env` ändern (danach
 - Der Telegram-Token steht nur in `server/.env` auf dem Server, nie im (öffentlichen) Repository.
 - Nur der Chat, der zuerst `/start` schickt, kann den Bot benutzen.
 - Der Dienst läuft als eigener Benutzer ohne Login, mit Speicher- und CPU-Grenze, damit andere Programme auf dem Server nicht gestört werden.
-- Die Schnittstelle (`/api/...`) lauscht nur lokal; nach außen kommt sie erst mit HTTPS (Caddy) beim Claude-Connector.
+- Nach außen ist nur `/mcp` erreichbar, per HTTPS und nur mit Schlüssel. Die Schnittstelle (`/api/...`) lauscht nur lokal.
+- Der Connector kann nur Marktdaten lesen: nicht handeln, keine Alarme ändern, keine Einstellungen sehen.

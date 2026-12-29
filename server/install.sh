@@ -43,13 +43,17 @@ mkdir -p "$DIR/server/data"
 # 4. Einstellungen (.env) – der Token wird nur hier auf dem Server gespeichert
 ENV_FILE="$DIR/server/.env"
 if [ ! -f "$ENV_FILE" ]; then
-  cp "$DIR/server/.env.example" "$ENV_FILE"
   echo
   echo "Füge jetzt deinen Telegram-Token von @BotFather ein und drücke Enter."
   echo "(Die Eingabe wird aus Sicherheitsgründen nicht angezeigt.)"
-  read -rsp "Telegram-Token: " TOKEN < /dev/tty
-  echo
-  sed -i "s|^TELEGRAM_TOKEN=.*|TELEGRAM_TOKEN=${TOKEN}|" "$ENV_FILE"
+  while true; do
+    read -rsp "Telegram-Token: " TOKEN < /dev/tty
+    echo
+    TOKEN="${TOKEN//[[:space:]]/}"
+    [[ "$TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]] && break
+    echo "Das sieht nicht wie ein Token aus (Beispiel: 123456789:AAF...). Bitte nochmal einfügen."
+  done
+  (umask 077; sed "s|^TELEGRAM_TOKEN=.*|TELEGRAM_TOKEN=${TOKEN}|" "$DIR/server/.env.example" > "$ENV_FILE")
 fi
 chown -R "$USER_NAME":"$USER_NAME" "$DIR/server/data"
 chown root:"$USER_NAME" "$ENV_FILE"
@@ -69,3 +73,7 @@ else
   echo "❌ Start fehlgeschlagen. Letzte Meldungen:"
 fi
 journalctl -u trading-analyse -n 8 --no-pager
+
+# 6. Claude-Connector. Klappt das nicht, laufen Scanner und Alarme trotzdem weiter.
+echo
+bash "$DIR/server/connector.sh" || echo "Hinweis: Der Connector ist noch nicht fertig. Der Scanner ist davon nicht betroffen."
