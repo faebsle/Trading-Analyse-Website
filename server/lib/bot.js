@@ -4,6 +4,9 @@ const { state, save } = require('./state');
 const tg = require('./telegram');
 const scanner = require('./scanner');
 const f = require('./format');
+const bitget = require('./bitget');
+const setup = require('./setup');
+const journal = require('./journal');
 
 const SITE = 'https://faebsle.github.io/Trading-Analyse-Website/';
 const startedAt = Date.now();
@@ -11,14 +14,17 @@ const startedAt = Date.now();
 const HELP = [
   '<b>Trading Analyse Bot</b>',
   '',
+  'Ich melde mich von selbst, wenn ein Coin meine Prüfung besteht. Dann schreibe ich dir Einstieg, Stop und Ziel dazu.',
+  '',
+  '/coin BTC – lohnt sich der Coin gerade?',
+  '/bilanz – wie gut waren meine Ideen bisher?',
+  '/scan – alles Auffällige, ungeprüft',
   '/status – läuft alles?',
-  '/scan – aktuelle Auffälligkeiten',
-  '/coin BTC – Kurzinfo zu einem Coin',
   '/alarm BTC 100000 – Preis-Alarm setzen',
   '/alarme – deine Preis-Alarme',
   '/loeschen 3 – Alarm Nr. 3 löschen',
-  '/pause – Scanner-Alarme stummschalten',
-  '/weiter – Scanner-Alarme wieder an',
+  '/pause – Trade-Ideen stummschalten',
+  '/weiter – Trade-Ideen wieder an',
   '',
   'Preis-Alarme kommen auch während /pause.',
 ].join('\n');
@@ -37,6 +43,68 @@ function coinText(m) {
     `Open Interest: ${f.big(m.oi * m.price)} $ (1h ${f.pct(m.oi1h, 1)}, 4h ${f.pct(m.oi4h, 1)})`,
     `Volumen 24h: ${f.big(m.volume)} $`,
   ].join('\n');
+}
+
+// ---------- Trade-Ideen ----------
+const link = () => `<a href="${SITE}">Website öffnen</a>`;
+const dollar = (n) => n.toFixed(2).replace('.', ',') + ' $';
+
+function ideaText(i) {
+  const long = i.side === 'long';
+  const gain = Math.abs(i.target - i.trigger) / i.trigger;
+  const fee = 0.12; // 100 $ rein und raus als Market-Order
+  const list = (a) => a.map((x) => '• ' + tg.esc(x)).join('\n');
+  return [
+    `${long ? '🟢 <b>Long' : '🔴 <b>Short'}-Idee: ${tg.esc(f.name(i.symbol))}</b> · ${f.price(i.price)}`,
+    `<i>${i.name}</i>`,
+    '',
+    '<b>Was passiert gerade?</b>',
+    i.what,
+    '',
+    '<b>Der Plan</b>',
+    `Einstieg: erst ${long ? 'über' : 'unter'} ${f.price(i.trigger)}`,
+    `Stop: ${f.price(i.stop)} (${f.pct(i.riskPct, 1).replace('+', '')} entfernt)`,
+    `Ziel: ${f.price(i.target)} (${f.pct(gain, 1).replace('+', '')} Gewinn)`,
+    `Bei 100 $ Position: ca. ${dollar(i.riskPct * 100 + fee)} Verlust am Stop oder ${dollar(gain * 100 - fee)} Gewinn am Ziel.`,
+    '',
+    '<b>Dafür</b>', list(i.pro),
+    ...(i.con.length ? ['', '<b>Dagegen</b>', list(i.con)] : []),
+    '',
+    'Noch nicht einsteigen: Ich melde mich, sobald der Einstieg erreicht ist. Passiert das nicht in 12 Stunden, vergiss die Idee.',
+    '',
+    'Feste Rechenregel, keine Garantie. ' + link(),
+  ].join('\n');
+}
+
+function eventText({ e, event, price }) {
+  const n = tg.esc(f.name(e.symbol)), side = e.side === 'long' ? 'Long' : 'Short';
+  if (event === 'aktiv') return `🔔 <b>${n} ${side}: Einstieg erreicht</b> (${f.price(price)})\n\nStop: ${f.price(e.stop)}\nZiel: ${f.price(e.target)}\n\nWenn du mitgehst: Stop direkt mit der Order setzen. ${link()}`;
+  if (event === 'verpasst') return `⏭ <b>${n} ${side}</b>: Der Kurs ist am Einstieg vorbeigesprungen (${f.price(price)}). Nicht hinterherlaufen.`;
+  if (event === 'ziel') return `✅ <b>${n} ${side}</b>: Ziel erreicht (${f.price(price)}).`;
+  if (event === 'stop') return `❌ <b>${n} ${side}</b>: Stop erreicht (${f.price(price)}).`;
+  if (event === 'zeit') return `⌛ <b>${n} ${side}</b>: Nach 48 Stunden weder Stop noch Ziel. Für die Bilanz zähle ich den Kurs von jetzt (${f.price(price)}).`;
+  return null; // verfallen: keine Nachricht nötig
+}
+
+function bilanzText() {
+  const s = journal.stats();
+  if (!s.total) return 'Noch keine Ideen verschickt. Sobald es welche gibt, siehst du hier, was daraus geworden ist.';
+  const r = (s.summeR > 0 ? '+' : '') + s.summeR.toFixed(1).replace('.', ',');
+  return [
+    '<b>Bilanz meiner Ideen</b>', '',
+    `Verschickt: ${s.total}`,
+    `✅ Ziel erreicht: ${s.ziel}`, `❌ Stop erreicht: ${s.stop}`, `⌛ Nach 48h beendet: ${s.zeit}`,
+    `Ohne Einstieg: ${s.ohneEinstieg} · offen: ${s.wartet + s.aktiv}`, '',
+    `Ergebnis: <b>${r} R</b> (vor Gebühren)`,
+    '1 R ist der Betrag, den du pro Trade am Stop riskierst. Riskierst du immer 5 $, sind +2 R also 10 $ Gewinn.',
+    ...(s.fertig < 30 ? ['', `⚠️ Erst ${s.fertig} abgeschlossene Ideen. Unter 30 kann das Ergebnis reiner Zufall sein.`] : []),
+  ].join('\n');
+}
+
+async function check(m) {
+  const pre = setup.tooSmall(m) || !setup.signal(m);
+  const bars = pre ? null : await bitget.candles(m.symbol, '1H', 300);
+  return setup.assess(m, bars, scanner.coin('BTCUSDT'));
 }
 
 async function handle(chatId, text) {
@@ -65,7 +133,7 @@ async function handle(chatId, text) {
         '🟢 <b>Läuft</b>',
         `Seit ${up} Min. aktiv · letzter Scan vor ${last}`,
         `${scanner.latest.length} Coins im Blick · Verlauf ${scanner.historyMinutes()} Min.`,
-        `Scanner-Alarme: ${state.paused ? '⏸ pausiert' : 'an'}`,
+        `Trade-Ideen: ${state.paused ? '⏸ pausiert' : 'an'}`,
         `Preis-Alarme: ${state.priceAlarms.length}`,
       ].join('\n'));
     }
@@ -74,15 +142,24 @@ async function handle(chatId, text) {
       const hits = scanner.lastHits.slice(0, 12);
       if (!hits.length) return tg.send(chatId, 'Gerade nichts Auffälliges. 👍' +
         (scanner.historyMinutes() < 60 ? '\n(Für 1h-Vergleiche braucht der Scanner erst eine Stunde Verlauf.)' : ''));
-      return tg.send(chatId, hits.map((h) => `${h.name}: <b>${tg.esc(f.name(h.m.symbol))}</b> · 1h ${f.pct(h.m.price1h, 1)} · Funding ${f.pct(h.m.funding, 3)}`).join('\n'));
+      return tg.send(chatId, '<b>Auffällig, aber ungeprüft</b> (keine Empfehlung, prüfen mit /coin NAME)\n\n' + hits.map((h) => `${h.name}: <b>${tg.esc(f.name(h.m.symbol))}</b> · 1h ${f.pct(h.m.price1h, 1)} · Funding ${f.pct(h.m.funding, 3)}`).join('\n'));
     }
 
     case '/coin': {
       const sym = symbolOf(args[0]);
       const m = sym && scanner.coin(sym);
       if (!m) return tg.send(chatId, 'Coin nicht gefunden. Beispiel: /coin BTC');
-      return tg.send(chatId, coinText(m));
+      let verdict;
+      try {
+        const res = await check(m);
+        verdict = res.idea ? '✅ Besteht die Prüfung:\n\n' + ideaText(res.idea).replace(/\nNoch nicht einsteigen:[^\n]*\n/, '\nNoch nicht einsteigen, solange der Einstieg nicht erreicht ist. Diese Abfrage verfolge ich nicht weiter, setz dir dafür /alarm.\n')
+          : '<b>Lohnt sich gerade?</b> Nach meinen Regeln nicht.\n' + tg.esc(res.reject);
+      } catch (e) { verdict = 'Prüfung gerade nicht möglich, Bitget antwortet nicht.'; }
+      return tg.send(chatId, coinText(m) + '\n\n' + verdict);
     }
+
+    case '/bilanz':
+      return tg.send(chatId, bilanzText());
 
     case '/alarm': {
       const sym = symbolOf(args[0]);
@@ -113,19 +190,19 @@ async function handle(chatId, text) {
 
     case '/pause':
       state.paused = true; save();
-      return tg.send(chatId, '⏸ Scanner-Alarme pausiert. Preis-Alarme kommen weiterhin. Wieder an: /weiter');
+      return tg.send(chatId, '⏸ Trade-Ideen pausiert. Preis-Alarme kommen weiterhin. Wieder an: /weiter');
 
     case '/weiter':
       state.paused = false; save();
-      return tg.send(chatId, '▶️ Scanner-Alarme sind wieder an.');
+      return tg.send(chatId, '▶️ Trade-Ideen sind wieder an.');
 
     default:
       return tg.send(chatId, 'Den Befehl kenne ich nicht.\n\n' + HELP);
   }
 }
 
-// Nach jedem Scan: Alarme verschicken (mit Sperrzeit, damit nichts doppelt kommt)
-async function notify(hits) {
+// Nach jedem Scan: Preis-Alarme, Ergebnisse früherer Ideen und neue Ideen verschicken
+async function notify() {
   if (!state.chatId) return;
   const now = Date.now();
   let changed = false;
@@ -142,22 +219,36 @@ async function notify(hits) {
     }
   }
 
-  // 2. Scanner-Alarme
+  // 2. Was ist aus früheren Ideen geworden? Nur der Einstieg klingelt, das Ergebnis kommt lautlos.
+  for (const ev of journal.update((s) => (scanner.coin(s) || {}).price)) {
+    changed = true;
+    const t = eventText(ev);
+    if (t && !state.paused) await tg.send(state.chatId, t, ev.event !== 'aktiv');
+  }
+
+  // 3. Neue Ideen: erst grob filtern, dann den Chart prüfen
   if (!state.paused) {
-    for (const h of hits) {
-      const key = h.rule + ':' + h.m.symbol;
-      if (state.cooldowns[key] && now - state.cooldowns[key] < config.cooldownMs) continue;
-      state.cooldowns[key] = now;
+    const today = () => state.ideas.filter((e) => now - e.t < 24 * 3600_000).length;
+    const candidates = scanner.all()
+      .filter((m) => !state.cooldowns['idee:' + m.symbol] && !setup.tooSmall(m) && setup.signal(m))
+      .sort((a, b) => b.volume - a.volume).slice(0, 8);
+    for (const m of candidates) {
+      if (today() >= config.alarmMaxPerDay) break;
+      let res;
+      try { res = await check(m); } catch (e) { console.error('[idee]', m.symbol, e.message); continue; }
+      if (!res.idea) continue;
+      state.cooldowns['idee:' + m.symbol] = now;
+      journal.add(res.idea);
       changed = true;
-      await tg.send(state.chatId, `${h.name}: <b>${tg.esc(f.name(h.m.symbol))}</b>\n${tg.esc(h.why)}\n\n${coinText(h.m)}\n\n<a href="${SITE}">Chart öffnen</a>`);
+      await tg.send(state.chatId, ideaText(res.idea));
     }
   }
 
   // alte Sperrzeiten aufräumen
   for (const k of Object.keys(state.cooldowns)) {
-    if (now - state.cooldowns[k] > config.cooldownMs) { delete state.cooldowns[k]; changed = true; }
+    if (now - state.cooldowns[k] > config.alarmCooldownMs) { delete state.cooldowns[k]; changed = true; }
   }
   if (changed) save();
 }
 
-module.exports = { handle, notify };
+module.exports = { handle, notify, ideaText };

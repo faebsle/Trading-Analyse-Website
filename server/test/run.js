@@ -15,8 +15,26 @@ Date.now = () => realNow() + offset;
 
 // --- Nachgebaute APIs ---
 let market = {};
+let candles = {};
+// 299 ruhige Kerzen mit leichtem Trend, dann eine Kerze bis zum aktuellen Kurs
+function chart(price, move, dir) {
+  const out = []; const base = price / (1 + move);
+  for (let i = 0; i < 300; i++) {
+    const c = i === 299 ? price : base * (1 - dir * (299 - i) * 0.0003 + (i % 2 ? 0.002 : -0.002));
+    const o = i === 299 ? base : c * (i % 2 ? 0.997 : 1.003);
+    out.push([i * 3600_000, o, Math.max(o, c) * 1.002, Math.min(o, c) * 0.998, c, i >= 298 ? 3000 : 1000]);
+  }
+  return out;
+}
 const sent = [];
 global.fetch = async (url, opts) => {
+  if (url.includes('/contracts')) {
+    return { ok: true, json: async () => ({ code: '00000', data: [{ symbol: 'NVDAUSDT', isRwa: 'YES' }, { symbol: 'BTCUSDT', isRwa: 'NO' }] }) };
+  }
+  if (url.includes('/candles')) {
+    const sym = new URL(url).searchParams.get('symbol');
+    return { ok: true, json: async () => ({ code: '00000', data: (candles[sym] || []).map((b) => b.map(String)) }) };
+  }
   if (url.includes('bitget')) {
     const data = Object.entries(market).map(([symbol, t]) => ({
       symbol, lastPr: String(t.p), change24h: String(t.c || 0), fundingRate: String(t.f || 0.0001),
@@ -67,14 +85,14 @@ const bot = require('../lib/bot');
   assert.ok(rules.includes('squeeze:PEPEUSDT') && rules.includes('oiSpike:PEPEUSDT') && rules.includes('priceMove:PEPEUSDT'));
   assert.ok(!rules.some((r) => r.includes('TINY')), 'kleine Coins werden ignoriert');
 
-  await bot.notify(hits);
+  await bot.notify();
   const texts = sent.map((m) => m.text);
   console.log('Gesendet:', texts.length, 'Nachrichten');
   assert.ok(texts.some((t) => t.includes('Preis-Alarm Nr. 1')), 'Preis-Alarm kam');
   assert.strictEqual(state.priceAlarms.length, 0, 'Preis-Alarm danach gelöscht');
-  assert.ok(texts.some((t) => t.includes('Squeeze-Kandidat') && t.includes('PEPE')));
+  assert.ok(!texts.some((t) => t.includes('Idee')), 'ohne genug Kerzen keine Idee');
   const before = sent.length;
-  await bot.notify(await scanner.scan());
+  await scanner.scan(); await bot.notify();
   assert.strictEqual(sent.length, before, 'keine doppelten Alarme in der Sperrzeit');
 
   // 5. Pause
@@ -85,7 +103,7 @@ const bot = require('../lib/bot');
   offset += 3600_000;
   market.ETHUSDT = { p: 3600, oi: 2000 };
   sent.length = 0;
-  await bot.notify(await scanner.scan());
+  await scanner.scan(); await bot.notify();
   assert.strictEqual(sent.length, 0, 'pausiert: keine Scanner-Alarme');
   await bot.handle(ME, '/weiter');
 
@@ -95,6 +113,37 @@ const bot = require('../lib/bot');
     await bot.handle(ME, c);
   }
   sent.forEach((m, i) => console.log('---', i, '\n' + m.text));
+
+  // 6b. Trade-Ideen
+  state.cooldowns = {}; state.ideas = [];
+  const base = { SOLUSDT: { p: 100, oi: 1e6 }, SHRTUSDT: { p: 100, oi: 1e6 }, NVDAUSDT: { p: 100, oi: 1e6 }, JUNKUSDT: { p: 100, oi: 9000 }, PUMPUSDT: { p: 100, oi: 1e6 } };
+  offset += 6 * 3600_000; market = { BTCUSDT: { p: 90000, oi: 5e4 }, ...base }; await scanner.scan();
+  offset += 65 * 60_000;
+  market = { BTCUSDT: { p: 90900, oi: 5e4 }, SOLUSDT: { p: 102.5, oi: 1.08e6, c: 0.05 }, SHRTUSDT: { p: 97.5, oi: 1.08e6, c: -0.05, f: 0.0005 },
+    NVDAUSDT: { p: 103, oi: 1.1e6 }, JUNKUSDT: { p: 103, oi: 9900 }, PUMPUSDT: { p: 103, oi: 1.1e6, c: 0.9 } };
+  candles = { SOLUSDT: chart(102.5, 0.025, 1), SHRTUSDT: chart(97.5, -0.025, -1), NVDAUSDT: chart(103, 0.03, 1), JUNKUSDT: chart(103, 0.03, 1), PUMPUSDT: chart(103, 0.03, 1) };
+  sent.length = 0;
+  await scanner.scan(); await bot.notify();
+  const ideas = sent.map((m) => m.text);
+  ideas.forEach((x) => console.log('=== IDEE\n' + x));
+  assert.strictEqual(ideas.length, 2, 'nur SOL (long) und SHRT (short), nicht Aktie/klein/schon gelaufen');
+  const L = state.ideas.find((i) => i.symbol === 'SOLUSDT'), S = state.ideas.find((i) => i.symbol === 'SHRTUSDT');
+  assert.ok(L.side === 'long' && L.stop < L.trigger && L.trigger < L.target && L.trigger > 102.5);
+  assert.ok(S.side === 'short' && S.stop > S.trigger && S.trigger > S.target && S.trigger < 97.5);
+  sent.length = 0;
+  await scanner.scan(); await bot.notify();
+  assert.strictEqual(sent.length, 0, 'gleiche Idee kommt nicht doppelt');
+  const step = async (sol, shrt) => { offset += 60_000; market.SOLUSDT.p = sol; market.SHRTUSDT.p = shrt; sent.length = 0; await scanner.scan(); await bot.notify(); return sent.map((m) => m.text).join('\n'); };
+  assert.match(await step(L.trigger * 1.0001, 97.5), /Einstieg erreicht/);
+  assert.match(await step(L.target * 1.001, S.trigger * 0.9999), /Ziel erreicht[^]*Einstieg erreicht/);
+  assert.strictEqual(sent[0].disable_notification, true, 'Ergebnis kommt lautlos');
+  assert.match(await step(L.target, S.stop * 1.001), /Stop erreicht/);
+  sent.length = 0; await bot.handle(ME, '/bilanz'); console.log(sent[0].text);
+  assert.match(sent[0].text, /Ziel erreicht: 1[^]*Stop erreicht: 1[^]*\+(0,9|1,0) R/);
+  sent.length = 0;
+  for (const c of ['junk', 'nvda', 'pump', 'btc']) await bot.handle(ME, '/coin ' + c);
+  sent.forEach((m) => console.log('---\n' + m.text));
+  assert.ok(sent.every((m) => m.text.includes('Lohnt sich gerade?')));
 
   // 7. Schnittstelle
   const api = require('../lib/api').start();

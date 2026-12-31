@@ -4,7 +4,7 @@ const path = require('path');
 const config = require('./config');
 
 const file = path.join(config.dataDir, 'state.json');
-const state = { chatId: '', priceAlarms: [], cooldowns: {}, paused: false, nextAlarmId: 1 };
+const state = { chatId: '', priceAlarms: [], cooldowns: {}, paused: false, nextAlarmId: 1, ideas: [], nextIdeaId: 1 };
 
 function load() {
   try {

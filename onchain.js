@@ -1,5 +1,5 @@
 // Phase 4: On-Chain & DeFi
-// Quellen (alle kostenlos, ohne Schlüssel): mempool.space, blockchain.com, DefiLlama
+// Quellen (alle kostenlos, ohne Schlüssel): mempool.space, Coin Metrics, DefiLlama
 const OnChain = (() => {
   const REFRESH_MS = 300000; // alle 5 Minuten
   const $ = (id) => document.getElementById(id);
@@ -108,15 +108,36 @@ const OnChain = (() => {
     } catch (e) { fail('hashChg'); }
   }
 
-  // ---------- Bitcoin-Aktivität (blockchain.com) ----------
-  async function loadBcChart(name, key, valId, chgId) {
+  // ---------- Bitcoin-Aktivität (Coin Metrics, Ersatz: blockchain.com) ----------
+  const ACTIVITY = [
+    { metric: 'TxCnt', bc: 'n-transactions', key: 'tx' },
+    { metric: 'AdrActCnt', bc: 'n-unique-addresses', key: 'addr' },
+  ];
+  function showActivity(key, points, source) {
+    const data = draw(key, points);
+    const last = data[data.length - 1];
+    if (!last) throw new Error('keine Werte');
+    $(key + 'Val').textContent = big(last.value);
+    setChg(key + 'Chg', chg(last.value, ago30(data)));
+    $(key + 'Src').textContent = 'Stand ' + new Date(last.time * 1000).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }) + ' · Quelle: ' + source;
+  }
+  async function loadActivity() {
+    let cm = null;
     try {
-      const j = await get(`https://api.blockchain.info/charts/${name}?timespan=1year&format=json&cors=true`);
-      const data = draw(key, j.values.map((v) => ({ time: v.x, value: v.y })));
-      const last = data[data.length - 1];
-      $(valId).textContent = last ? big(last.value) : '–';
-      setChg(chgId, last ? chg(last.value, ago30(data)) : null);
-    } catch (e) { fail(chgId); }
+      const start = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+      cm = (await get(`https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=TxCnt,AdrActCnt&frequency=1d&page_size=1000&start_time=${start}`)).data;
+    } catch (e) { /* dann Ersatzquelle */ }
+    for (const a of ACTIVITY) {
+      try {
+        if (!cm) throw new Error('Coin Metrics nicht erreichbar');
+        showActivity(a.key, cm.filter((d) => d[a.metric] !== undefined).map((d) => ({ time: Date.parse(d.time.slice(0, 10)) / 1000, value: Number(d[a.metric]) })), 'Coin Metrics');
+      } catch (e) {
+        try {
+          const j = await get(`https://api.blockchain.info/charts/${a.bc}?timespan=1year&format=json&cors=true`);
+          showActivity(a.key, j.values.map((v) => ({ time: v.x, value: v.y })), 'blockchain.com (Ersatz, oft veraltet)');
+        } catch (e2) { fail(a.key + 'Chg'); }
+      }
+    }
   }
 
   // ---------- DeFi & Stablecoins (DefiLlama) ----------
@@ -168,8 +189,7 @@ const OnChain = (() => {
     loadFees();
     loadDifficulty();
     loadHashrate();
-    loadBcChart('n-transactions', 'tx', 'txVal', 'txChg');
-    loadBcChart('n-unique-addresses', 'addr', 'addrVal', 'addrChg');
+    loadActivity();
     loadStables();
     loadTvl();
   }

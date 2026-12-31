@@ -9,7 +9,7 @@ Persönliches Trading-Analyse-Tool: Krypto-Charts und Marktdaten aus kostenlosen
 - `app.js` – Logik: Daten laden, Chart, Suche, Watchlist, Ampel, Marktübersicht
 - `indicators.js` – Berechnung der Indikatoren
 - `server/` – Phase 5: Scanner rund um die Uhr mit Telegram-Alarmen (läuft auf dem Hetzner-Server, siehe server/README.md)
-- `onchain.js` – On-Chain- und DeFi-Daten (mempool.space, blockchain.com, DefiLlama)
+- `onchain.js` – On-Chain- und DeFi-Daten (mempool.space, Coin Metrics, DefiLlama)
 
 Datenquellen: öffentliche Bitget-API, CoinGecko, alternative.me (alle ohne Schlüssel). Chart: TradingView Lightweight Charts.
 

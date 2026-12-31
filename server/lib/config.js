@@ -26,7 +26,16 @@ module.exports = {
   priceMove1h: num('PRICE_MOVE_1H', 5) / 100,
   oiSpike1h: num('OI_SPIKE_1H', 8) / 100,
   fundingHot: num('FUNDING_HOT', 0.08) / 100,
-  cooldownMs: num('COOLDOWN_H', 4) * 3600_000,
+  // Telegram-Ideen: deutlich strenger als /scan (eigene Namen, damit alte .env-Werte sie nicht überschreiben)
+  alarmMinVolume: num('ALARM_MIN_VOLUME', 15_000_000),
+  alarmMinOi: num('ALARM_MIN_OI', 5_000_000),
+  alarmMove1h: num('ALARM_MOVE_1H', 2) / 100,
+  alarmOi1h: num('ALARM_OI_1H', 3) / 100,
+  alarmMaxDay: num('ALARM_MAX_24H', 35) / 100,
+  alarmMaxStop: num('ALARM_MAX_STOP', 8) / 100,
+  alarmMinPro: num('ALARM_MIN_PRO', 2),
+  alarmMaxPerDay: num('ALARM_MAX_PRO_TAG', 6),
+  alarmCooldownMs: num('ALARM_COOLDOWN_H', 12) * 3600_000,
   apiHost: env.API_HOST || '127.0.0.1',
   apiPort: num('API_PORT', 8787),
   // Claude-Connector: Schlüssel wird von connector.sh erzeugt. Ohne Schlüssel bleibt der Connector aus.

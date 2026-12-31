@@ -15,9 +15,9 @@ async function call(method, body, timeoutMs = 20_000) {
   return json.result;
 }
 
-function send(chatId, html) {
+function send(chatId, html, silent = false) {
   if (!chatId) return Promise.resolve();
-  return call('sendMessage', { chat_id: chatId, text: html, parse_mode: 'HTML', disable_web_page_preview: true })
+  return call('sendMessage', { chat_id: chatId, text: html, parse_mode: 'HTML', disable_web_page_preview: true, disable_notification: silent })
     .catch((e) => console.error('[telegram] Senden fehlgeschlagen:', e.message));
 }
 
