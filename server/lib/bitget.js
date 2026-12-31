@@ -30,4 +30,13 @@ async function candles(symbol, tf, limit) {
     .sort((a, b) => a.time - b.time);
 }
 
-module.exports = { tickers, candles };
+// Symbole, die keine Coins sind (Aktien, Rohstoffe): Bitget markiert sie mit isRwa
+async function rwaSymbols() {
+  const res = await fetch(`${config.bitgetBase}/api/v2/mix/market/contracts?productType=USDT-FUTURES`, { signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error('Bitget HTTP ' + res.status);
+  const json = await res.json();
+  if (json.code !== '00000') throw new Error('Bitget: ' + json.msg);
+  return new Set(json.data.filter((c) => c.isRwa === 'YES').map((c) => c.symbol));
+}
+
+module.exports = { tickers, candles, rwaSymbols };

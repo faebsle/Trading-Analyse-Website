@@ -8,6 +8,8 @@ const history = new Map();           // symbol -> [{t, price, oi}]
 let latest = [];                     // letzter Abruf aller Ticker
 let lastScan = 0;
 let lastHits = [];
+let rwa = new Set();                 // Aktien/Rohstoffe, alle 6 Stunden aktualisiert
+let rwaNext = 0;
 
 // Wert von vor ~ms Millisekunden aus dem Verlauf (oder null, wenn noch zu kurz)
 function ago(sym, ms) {
@@ -37,6 +39,7 @@ function metrics(t) {
   const h4 = ago(t.symbol, 4 * 3600_000);
   return {
     ...t,
+    rwa: rwa.has(t.symbol),
     price1h: h1 ? rel(t.price, h1.price) : null,
     oi1h: h1 ? rel(t.oi, h1.oi) : null,
     oi4h: h4 ? rel(t.oi, h4.oi) : null,
@@ -68,6 +71,10 @@ const RULES = [
 ];
 
 async function scan() {
+  if (Date.now() >= rwaNext) {
+    try { rwa = await bitget.rwaSymbols(); rwaNext = Date.now() + 6 * 3600_000; }
+    catch (e) { rwaNext = Date.now() + 600_000; console.error('[scan] Aktien-Liste nicht geladen:', e.message); }
+  }
   const list = await bitget.tickers();
   latest = list;
   remember(list);
@@ -92,6 +99,7 @@ function coin(sym) {
 
 module.exports = {
   scan, coin, RULES,
+  all() { return latest.map(metrics); },
   get latest() { return latest; },
   get lastScan() { return lastScan; },
   get lastHits() { return lastHits; },

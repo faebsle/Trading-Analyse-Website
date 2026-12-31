@@ -176,8 +176,25 @@ function trend(points) { // [{t (Sekunden), v}] aufsteigend -> jetzt und 30-Tage
   const old = pts.filter((x) => x.t <= last.t - 30 * 86400).pop();
   return { wert: r(last.v, 0), stand: iso(last.t).slice(0, 10), aenderung_30_tage_prozent: old ? pc(last.v / old.v - 1) : null };
 }
-const bc = (name) => async () =>
-  trend((await get(`https://api.blockchain.info/charts/${name}?timespan=90days&format=json&cors=true`)).values.map((v) => ({ t: v.x, v: v.y })));
+// Bitcoin-Aktivität: zuerst Coin Metrics (täglich aktuell), blockchain.com nur als Ersatz (hinkt oft Wochen hinterher)
+let cmPending = null;
+function coinMetrics() {
+  if (!cmPending) {
+    const start = new Date(Date.now() - 90 * 86400_000).toISOString().slice(0, 10);
+    cmPending = get(`https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=TxCnt,AdrActCnt&frequency=1d&page_size=1000&start_time=${start}`)
+      .finally(() => { cmPending = null; });
+  }
+  return cmPending;
+}
+const activity = (metric, bcName) => async () => {
+  try {
+    const pts = (await coinMetrics()).data.map((d) => ({ t: Date.parse(d.time.slice(0, 10)) / 1000, v: d[metric] === undefined ? NaN : Number(d[metric]) }));
+    return { ...trend(pts), quelle: 'Coin Metrics' };
+  } catch (e) {
+    const j = await get(`https://api.blockchain.info/charts/${bcName}?timespan=90days&format=json&cors=true`);
+    return { ...trend(j.values.map((v) => ({ t: v.x, v: v.y }))), quelle: 'blockchain.com' };
+  }
+};
 
 function onchain() {
   return cached('onchain', () => collect({
@@ -193,8 +210,8 @@ function onchain() {
       const h = await get('https://mempool.space/api/v1/mining/hashrate/3m');
       return trend(h.hashrates.map((x) => ({ t: x.timestamp, v: x.avgHashrate / 1e18 })));
     },
-    btc_transaktionen_pro_tag: bc('n-transactions'),
-    btc_aktive_adressen_pro_tag: bc('n-unique-addresses'),
+    btc_transaktionen_pro_tag: activity('TxCnt', 'n-transactions'),
+    btc_aktive_adressen_pro_tag: activity('AdrActCnt', 'n-unique-addresses'),
     stablecoins_gesamt_usd: async () => {
       const j = await get('https://stablecoins.llama.fi/stablecoincharts/all');
       return trend(j.map((x) => ({ t: Number(x.date), v: Number(x.totalCirculatingUSD && x.totalCirculatingUSD.peggedUSD) })));

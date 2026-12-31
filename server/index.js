@@ -12,8 +12,8 @@ console.log('[start] Trading Analyse Server, Scan alle', config.scanIntervalSec,
 
 async function loop() {
   try {
-    const hits = await scanner.scan();
-    await bot.notify(hits);
+    await scanner.scan();
+    await bot.notify();
   } catch (e) {
     console.error('[scan] Fehler:', e.message);
   }
